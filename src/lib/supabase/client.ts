@@ -34,4 +34,7 @@ function tabId() {
   }
 }
 
+// 어떤 모드로 떴는지 브라우저 개발자 도구(Console)에서 바로 확인할 수 있게
+if (typeof window !== "undefined") console.info(`[DSU Talk] ${isSupabaseEnabled ? "Supabase(DB) 모드" : "프로토타입 모드 — Supabase 설정 없음"}`);
+
 export const supabase: SupabaseClient | null = isSupabaseEnabled ? createClient(url!, key!, { auth: { storage: tabStorage, storageKey: `sb-dsu-talk-${tabId()}`, persistSession: true } }) : null;
