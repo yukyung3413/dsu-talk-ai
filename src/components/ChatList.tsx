@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Lock, MessageSquarePlus, Paperclip, Search } from "lucide-react";
 import { getLastRead, useApp } from "@/lib/store";
 import { getStaff, roomPartner, roomTitle } from "@/lib/directory";
+import { findAbsence, periodLabel } from "@/lib/absence";
 import { canSee } from "@/lib/visibility";
 import { cn, formatListTime } from "@/lib/utils";
 import { Avatar, Badge, Button, GroupAvatar, Modal } from "./ui";
@@ -27,7 +28,7 @@ export function RoomIcon({ room, me, size = 44 }: { room: Room; me: string; size
 
 export function ChatList() {
   const { roomId } = useParams<{ roomId?: string }>();
-  const { rooms, messages, lastRead, currentUserId, hiddenMessageIds, hiddenRooms } = useApp();
+  const { rooms, messages, lastRead, currentUserId, hiddenMessageIds, hiddenRooms, officialSchedules } = useApp();
   const me = currentUserId!;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "dm" | "group" | "open">("all");
@@ -83,6 +84,10 @@ export function ChatList() {
 
       <ul className="scroll-thin mt-2 flex-1 overflow-y-auto px-2 pb-4">
         {items.map(({ room, last, unread, title }) => {
+          // 오늘 휴가·출장 중인 상대 — 1:1은 상대 상태, 단체방은 부재 인원 수 (메시지 보내기 전에 알 수 있게)
+          const partner = roomPartner(room, me);
+          const partnerAway = partner ? findAbsence(officialSchedules, partner.id) : undefined;
+          const awayCount = !partner && room.type === "group" ? room.memberIds.filter((id) => id !== me && findAbsence(officialSchedules, id)).length : 0;
           const preview = !last ? "대화를 시작해 보세요" : last.deletedAt ? "삭제된 메시지입니다." : last.file ? `📎 ${last.file.name}` : last.system && !last.content.startsWith("'") ? `${getStaff(last.senderId)?.name}님이 ${last.content}` : last.content;
           return (
             <li key={room.id}>
@@ -93,6 +98,16 @@ export function ChatList() {
                     <span className="truncate text-sm font-semibold">{title}</span>
                     {room.type !== "dm" && <span className="text-xs text-slate-400">{room.memberIds.length}</span>}
                     {room.type === "open" && <Badge tone="brand">오픈</Badge>}
+                    {partnerAway && (
+                      <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", partnerAway.type === "휴가" ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700")} title="오늘 부재 중 — 답장이 늦을 수 있어요">
+                        {partnerAway.type === "휴가" ? (partnerAway.leaveKind ?? "휴가") : partnerAway.type} · {partnerAway.start === partnerAway.end ? "오늘" : `~${periodLabel(partnerAway).split("~").at(-1)}`}
+                      </span>
+                    )}
+                    {awayCount > 0 && (
+                      <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800" title="오늘 휴가·출장 중인 멤버 수">
+                        부재 {awayCount}
+                      </span>
+                    )}
                     <span className="ml-auto shrink-0 text-[11px] text-slate-400">{last && formatListTime(last.createdAt)}</span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-1">

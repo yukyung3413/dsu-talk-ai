@@ -11,7 +11,6 @@ import { absenceShort, findAbsence, proxyOf } from "@/lib/absence";
 import type { Schedule } from "@/types";
 import { Avatar, Badge, Button } from "@/components/ui";
 import { PresenceDot, PresenceText } from "@/components/presence";
-import { toPresence } from "@/lib/presence";
 
 /** 교직원 검색: 연락처 등록 없이 이름·부서로 찾아 바로 대화 */
 export default function DirectoryPage() {
@@ -30,16 +29,17 @@ export default function DirectoryPage() {
     return map;
   }, [officialSchedules]);
 
-  const { presence, myStatus } = useApp();
-  // 접속 중인 사람을 위로 (나 → 온라인 → 회의중·방해금지 → 자리비움 → 오프라인)
+  const { presence } = useApp();
+  // 정렬: 나 → 오늘 휴가·출장 중(연락 전에 먼저 알아야 하니까) → 온라인 → 회의중·방해금지 → 자리비움 → 오프라인
   const rank = { online: 0, meeting: 1, dnd: 1, away: 2, offline: 3 } as const;
+  const order = (id: string) => {
+    if (id === currentUserId) return -2;
+    if (awayMap.has(id)) return -1;
+    return rank[(presence[id] ?? { presence: "offline" as const }).presence];
+  };
   const list = searchStaff(q)
     .filter((s) => !dept || s.departmentId === dept)
-    .sort((a, b) => {
-      const pa = a.id === currentUserId ? -1 : rank[(a.id === currentUserId ? toPresence(myStatus, true) : presence[a.id] ?? { presence: "offline" as const }).presence];
-      const pb = b.id === currentUserId ? -1 : rank[(presence[b.id] ?? { presence: "offline" as const }).presence];
-      return pa - pb;
-    });
+    .sort((a, b) => order(a.id) - order(b.id));
 
   return (
     <div className="scroll-thin flex-1 overflow-y-auto bg-white">
