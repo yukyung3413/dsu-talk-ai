@@ -828,7 +828,8 @@ export const useApp = create<AppState>()(
       name: SUPA ? "dsu-talk-ai-supabase" : "dsu-talk-ai-demo",
       // Supabase 모드: 탭마다 따로 저장(이중 로그인). 새 탭은 마지막 설정(알림 등)을 localStorage에서 이어받고,
       // 거기 남은 다른 사람 로그인 정보는 bootstrap이 세션과 대조해 지움
-      ...(SUPA ? { storage: createJSONStorage(() => tabFirstStorage) } : {}),
+      // 프로토타입 모드도 같은 방식 → 새 창에서 다른 사람으로 로그인해도 기존 창의 로그인이 바뀌지 않음
+      storage: createJSONStorage(() => tabFirstStorage),
       version: 4, // v4: 휴가 등록·알림·게시판·인수인계 추가 → 예전 저장 데이터 초기화
       partialize: (state) => {
         // Supabase 모드: 로그인 정보와 이 기기 설정만 저장 (데이터는 매번 DB에서)

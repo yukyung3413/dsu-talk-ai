@@ -13,4 +13,25 @@ export const isSupabaseEnabled = Boolean(url && key);
  */
 const tabStorage = typeof window !== "undefined" ? window.sessionStorage : undefined;
 
-export const supabase: SupabaseClient | null = isSupabaseEnabled ? createClient(url!, key!, { auth: { storage: tabStorage, persistSession: true } }) : null;
+/**
+ * 탭마다 다른 저장 이름을 씀
+ *  Supabase는 같은 저장 이름을 쓰는 탭끼리 "로그인/로그아웃 했다"를 서로 알려 주는데(BroadcastChannel),
+ *  그러면 탭 B에서 권나연으로 로그인할 때 탭 A(이유경)의 실시간 연결까지 바뀌거나 풀릴 수 있음
+ *  → 탭 고유 번호를 sessionStorage에 두고(새로고침해도 유지) 저장 이름에 붙여 탭끼리 섞이지 않게 함
+ */
+function tabId() {
+  if (typeof window === "undefined") return "server";
+  try {
+    const k = "dsu-tab-id";
+    let id = sessionStorage.getItem(k);
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem(k, id);
+    }
+    return id;
+  } catch {
+    return "tab";
+  }
+}
+
+export const supabase: SupabaseClient | null = isSupabaseEnabled ? createClient(url!, key!, { auth: { storage: tabStorage, storageKey: `sb-dsu-talk-${tabId()}`, persistSession: true } }) : null;
