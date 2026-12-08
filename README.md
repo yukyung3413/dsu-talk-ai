@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DSU Talk AI — 동서대학교 AI 사내 메신저
 
-## Getting Started
+DSU AI 챌린지 2026 C트랙 출품작의 프론트엔드 틀입니다.
+모든 이름·소속·메일·서식은 **가상 데이터**입니다 (서약서 준수). `.env.local`이 없으면 브라우저 저장소로, 있으면 Supabase로 동작하고, `ANTHROPIC_API_KEY`가 있으면 Claude로 AI 기능을 처리합니다.
 
-First, run the development server:
+## 실행
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+```
+(Windows PowerShell에서 `npm`이 막히면 `npm.cmd install`, `npm.cmd run dev`)
+
+Node.js 20.9 이상이 필요합니다.
+첫 화면에서 교직원번호·비밀번호로 로그인합니다. (시연용 비밀번호 `demo1234`, 아래 "시연용 계정으로 로그인"을 펼치면 바로 로그인 가능) 다른 사람 시점으로 보려면 왼쪽 아래 ⇥ 버튼으로 로그아웃 후 다른 교직원을 선택하세요.
+왼쪽 아래 ↺ 버튼은 데모 데이터를 초기 상태로 되돌립니다.
+
+## 구현된 화면
+
+| 메뉴 | 경로 | 기능 |
+|---|---|---|
+| 로그인 | `/login` | 가상 교직원 선택 입장 (데모용) |
+| 채팅 | `/chats`, `/chats/[roomId]` | 개인·단체·오픈채팅 목록, 안 읽은 수, 메시지 전송, 파일 첨부(UI), **@멘션 자동완성**, **🔒 귓속말**, AI 요약 패널, 참여자 목록 |
+| 교직원 | `/directory` | 이름·부서·직급 검색, 부서 필터, 오늘 부재 표시, 바로 1:1 대화 |
+| 오픈채팅 | `/community` | 주제별 방 목록, 방 만들기(만든 사람 = 방장), 참여·나가기 |
+| AI 비서 | `/assistant` | **자연어 메일 검색**("OO가 보낸 OO 메일 찾아줘" → 결과 목록·본문 보기), 메일·대화 근거 답변(출처 표시), 출장·휴가 일정 질의, 내선번호 조회, 토큰 사용량 표시 |
+| 일정 | `/schedule` | 월간 캘린더, 날짜별 부재 현황, **학사행정 연동(휴가등록·출장신청서)** 상태·동기화, 출처·결재상태 배지, 사유는 본인만 열람 |
+
+### 학사행정 연동 (프로토타입)
+대회 서약상 실제 데이터를 쓸 수 없어서, 휴가등록 화면과 출장 신청서의 **항목 구조만 본뜬 가상 데이터**(`data/haksa-mock.ts`)를
+연동 어댑터(`lib/integrations/haksa.ts`)가 앱 일정 형식으로 바꿔 줍니다. 서비스화할 때는 어댑터의 `fetchRawLeaves / fetchRawTrips`만 실제 연동 API로 교체하면 됩니다.
+
+- 일정 우선순위: **휴가등록·출장신청서(공식)** > 대화추출(미확정, 공식 일정과 겹치면 숨김)
+- 업무대행자는 **휴가등록에만** 있으므로 휴가일 때만 표시합니다. 출장은 장소·목적·결재상태만 보여줍니다.
+- 휴가 **사유는 본인만** 볼 수 있습니다. AI 비서 답변에도 넣지 않습니다.
+- 부재 중인 사람에게 메시지를 쓰면 입력창 위에 안내가 뜹니다. 1:1은 상대방, 단체방은 @태그한 사람 기준입니다. 안내만 하고 다른 사람에게 연락을 유도하지 않으며, 메시지 알림은 복귀 후 모아서 전달됩니다.
+- 채팅에 "12/27 일산 출장 갑니다"처럼 본인 일정을 쓰면, 보낸 사람 화면에만 "일정표에 추가할까요?"가 뜹니다 (규칙 기반, 토큰 0). 추가하면 대화추출(미확정) 일정이 되고, 공식 출장신청이 들어오면 자동으로 가려집니다.
+- 가상 일정은 **오늘 기준 상대 날짜**로 생성되어, 언제 시연해도 오늘·다음 주 부재자가 보입니다.
+
+### 메일 검색
+- 질문에서 **보낸 사람**("권나연이 보낸", "내가 보낸"), **기간**("이번 주", "지난달", "11월"), **첨부 여부**, **키워드**를 뽑아 검색합니다.
+- 검색 범위는 **본인이 주고받은 메일만**입니다 (`lib/integrations/mail.ts`). AI 질의응답의 근거 메일도 같은 기준입니다.
+- 토큰 절약: 검색은 DB 조회로 처리하고, Claude는 질문을 검색 조건으로 바꾸는 데만 씁니다. 메일 본문은 AI에 보내지 않아서 1회 약 900 토큰이면 됩니다 (실측). 다른 AI 기능도 1회 3,000 토큰 이내입니다.
+
+### 시연 포인트
+1. **이유경**으로 로그인 → `AI 챌린지 운영 TF` 방 → 권나연과 주고받은 귓속말 확인
+2. 🔒 버튼을 누르고 `@`로 사람 태그 → 귓속말 전송
+3. **김민준**으로 다시 로그인 → 같은 방에서 귓속말이 보이지 않음
+4. `AI 요약` → 결정사항·일정·할 일 정리, "귓속말 N건 제외" 표시 → 일정을 공용 일정표에 추가
+5. 신동현(오늘 연차)과의 1:1 대화 → 부재 안내 (본인이 공개한 경우 업무대행자 이름만 표시, 알림은 복귀 후 전달)
+6. 한유나(오늘 출장)와의 1:1 대화 → 출장 기간·장소 안내
+7. AI 비서에서 "오늘 자리 비운 사람 있어?", "사업비 이월 신청 절차 알려줘"
+8. "신동현 팀장님이 보낸 연차보고서 메일 찾아줘", "이번 주 첨부파일 있는 메일 찾아줘" → 제목 클릭해서 본문 보기
+
+## 폴더 구조
+
+```
+src/
+├─ app/
+│  ├─ login/                 데모 로그인
+│  └─ (main)/                로그인 후 화면 (사이드바 레이아웃)
+│     ├─ chats/[roomId]/     채팅방
+│     ├─ directory/          교직원 검색
+│     ├─ community/          오픈채팅
+│     ├─ assistant/          AI 비서
+│     └─ schedule/           출장·휴가 일정
+├─ components/               ChatList, MessageInput(멘션·귓속말), MessageBubble, RoomSidePanel(요약), ui
+├─ data/mock.ts              ⚠️ 가상 데이터 (교직원 20명, 부서 7개, 채팅방, 메일, 대화추출 일정)
+├─ data/haksa-mock.ts        ⚠️ 가상 휴가등록·출장신청서 원본 (오늘 기준 상대 날짜)
+├─ lib/
+│  ├─ store.ts               상태 저장소 = 지금의 "가짜 백엔드"
+│  ├─ ai.ts                  AI 기능 (지금은 규칙 기반 미리보기)
+│  ├─ visibility.ts          귓속말 권한 규칙 (→ Supabase RLS로 옮길 규칙)
+│  ├─ integrations/haksa.ts  학사행정 연동 어댑터 (휴가등록·출장신청 → 일정)
+│  ├─ integrations/mail.ts   그룹웨어 메일 연동 어댑터 (본인 메일함만)
+│  ├─ mailSearch.ts          자연어 메일 검색 (조건 추출 + 검색)
+│  ├─ absence.ts             오늘 부재·업무대행자 조회
+│  └─ directory.ts           교직원·부서 조회
+└─ types/index.ts            공통 타입 (DB 테이블과 1:1 대응)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 두 가지 실행 모드
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 모드 | 조건 | 특징 |
+|---|---|---|
+| 프로토타입 | `.env.local` 없음 | 가상 데이터를 브라우저에 저장. 설치 후 바로 시연 가능 |
+| **Supabase** | `.env.local` 있음 | DB 저장 + **실시간 채팅** + **DB 권한(RLS)으로 귓속말·메일 보호**. 여러 PC에서 동시 접속 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Supabase 설정 방법은 **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)** 를 보세요.
 
-## Learn More
+### Supabase 구성 파일
+```
+supabase/schema.sql     테이블 + RLS 권한 + 방 생성 RPC + 실시간 설정 (SQL Editor에서 실행)
+scripts/seed.ts         가상 교직원 로그인 계정 + 가상 데이터 적재 (npm run seed)
+src/lib/supabase/       Supabase 클라이언트와 데이터 접근 함수
+```
 
-To learn more about Next.js, take a look at the following resources:
+### DB 권한(RLS) 요약
+- 메시지: 방 참여자만 조회. 귓속말은 보낸 사람과 받는 사람만 조회 (실시간 전송에도 동일하게 적용)
+- 메일: 본인이 보내거나 받은 메일만
+- 메시지 전송: 본인 이름으로, 참여 중인 방에만
+- 방 만들기·1:1 대화 시작: RPC 함수로만 가능 (다른 사람을 임의로 방에 넣을 수 없음)
+- 오픈채팅: 누구나 목록 조회, 본인만 참여·나가기
+- AI 호출 로그(`ai_logs`): 본인 기록만. 토큰 사용량 실측에 사용
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+PostgreSQL 실서버에서 권한 규칙 64개 항목을 테스트해 모두 통과했습니다.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 이번에 추가된 기능
 
-## Deploy on Vercel
+| 기능 | 위치 | 핵심 |
+|---|---|---|
+| 휴가 등록 | 일정 → 휴가 등록 | 결재 없이 즉시 등록. 업무대행자 **공개 여부를 본인이 선택**(기본 비공개), 공개하면 대행자에게 알림 |
+| 출장 신청서 업로드 | 일정 → 출장 신청서 올리기 | 결재 완료 PDF/이미지 → AI가 날짜·장소·목적 추출 → 확인 후 등록. 데모 파일 `public/demo/trip-demo.pdf` |
+| 요약 검증 | 단체방 → AI 요약 | 핵심 정보(일정·장소·마감)를 **원문과 대조**해 "원문 확인됨 / 확인 필요" 표시, 변경 이력, 근거 메시지로 이동, 수정·상단 고정 |
+| 알림·접속 상태 | 왼쪽 아래 종 / 프로필 / 설정 | 온라인·자리비움(10분)·회의 중·방해금지·숨김, 상태 메시지, 휴가 중 자동 방해금지. 중요 메시지는 사유 필수·하루 2회·받는 사람이 허용 범위 설정 |
+| 게시판 | 커뮤니티 → 게시판 | 모집 글 + 신청 시 연결된 오픈채팅방 자동 참여 |
+| 메일함 + 챗봇 | 메일 / AI 비서 | "OO가 보낸 OO 메일 찾아줘" → 메일 찾아 강조, 단체방에서 메일 카드로 공유 (원문은 받은 사람만 열람) |
+| 인수인계 노트 | 인수인계 | AI 초안은 **전임자만** 보고 검토·수정 후 공유. 1:1 대화는 넘어가지 않음. 연락처·비밀번호·건강 정보는 AI로 보내기 전에 가림 |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 토큰 절약 설계
+- 요약: 공개 메시지만, **새 메시지만** 보내는 증분 요약 (귓속말·@멘션 제외)
+- 답변: 내 권한 안의 상위 근거 최대 6건만 전달
+- 메일 검색: AI는 질문을 검색 조건(JSON)으로 바꾸는 데만 사용
+- PDF: 파일 대신 추출한 텍스트만 전송 / 요약 검증은 브라우저에서 처리(추가 토큰 0)
+- 빠른 작업은 Haiku, 답변·인수인계는 Sonnet
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 다음 단계
+- 응답의 토큰 사용량을 저장해 사용량 대시보드
+- 파일 첨부: Supabase Storage 업로드 (`messages.file_path` 컬럼 준비됨)
+- 실제 그룹웨어·학사행정 연동 (현재는 가상 데이터 어댑터)
