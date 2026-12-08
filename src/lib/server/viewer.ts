@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
  * 지금 요청한 사람이 어느 교직원인지 서버에서 확인
@@ -9,8 +10,8 @@ import { createClient } from "@supabase/supabase-js";
  *  - 프로토타입 모드(Supabase 없음): 로그인 자체가 시연용이라 X-Demo-Staff 헤더 값을 사용
  */
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const url = SUPABASE_URL;
+const key = SUPABASE_KEY;
 
 const STAFF_ID = /^[A-Za-z0-9_-]{1,40}$/;
 

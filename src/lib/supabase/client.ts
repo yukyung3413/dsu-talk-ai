@@ -1,10 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-// 새 키 이름(publishable)을 우선 사용하고, 예전 anon 키 이름도 허용
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+import { SUPABASE_KEY as key, SUPABASE_URL as url } from "./config";
 
 /** .env.local 에 Supabase 값이 있으면 Supabase 모드, 없으면 프로토타입(브라우저 저장소) 모드 */
 export const isSupabaseEnabled = Boolean(url && key);

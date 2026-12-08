@@ -60,6 +60,25 @@ function emailAllowed(sid: string, email?: string) {
 
 export const isGmailConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
+/**
+ * 사용자가 실제로 보는 사이트 주소 (예: https://dsu-talk-ai.ax.dongseo.ac.kr)
+ * 배포 서버는 프록시 뒤에서 돌아서 요청 주소가 http://localhost:8000 처럼 보일 수 있음
+ *  → GOOGLE_REDIRECT_URI가 있으면 그 주소, 없으면 프록시가 알려주는 x-forwarded-* 헤더 사용
+ */
+export function publicOrigin(req: { headers: Headers; nextUrl: { origin: string } }) {
+  const fixed = process.env.GOOGLE_REDIRECT_URI;
+  if (fixed) {
+    try {
+      return new URL(fixed).origin;
+    } catch {
+      /* 잘못 적힌 값이면 아래 방법으로 */
+    }
+  }
+  const host = req.headers.get("x-forwarded-host")?.split(",")[0].trim();
+  if (host) return `${req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https"}://${host}`;
+  return req.nextUrl.origin;
+}
+
 export function redirectUri(origin: string) {
   return process.env.GOOGLE_REDIRECT_URI || `${origin}/api/gmail/callback`;
 }

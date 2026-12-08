@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/inject-runtime-env.mjs && next start",
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
     "refresh-dates": "tsx scripts/refresh-dates.ts",

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { buildAuthUrl, isGmailConfigured } from "@/lib/server/gmail";
+import { buildAuthUrl, isGmailConfigured, publicOrigin } from "@/lib/server/gmail";
 import { getViewerStaffId } from "@/lib/server/viewer";
 
 /**
@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const sid = await getViewerStaffId(req);
   if (!sid) return NextResponse.json({ error: "로그인한 교직원만 Gmail을 연결할 수 있어요." }, { status: 401 });
   try {
-    return NextResponse.json({ url: await buildAuthUrl(req.nextUrl.origin, sid) });
+    return NextResponse.json({ url: await buildAuthUrl(publicOrigin(req), sid) });
   } catch (e) {
     // 짝 설정(GMAIL_ACCOUNTS)에 없는 교직원
     return NextResponse.json({ error: e instanceof Error ? e.message : "연결할 수 없어요." }, { status: 403 });
@@ -20,5 +20,5 @@ export async function POST(req: NextRequest) {
 
 /** 예전 링크로 들어온 경우 메일함으로 */
 export async function GET(req: NextRequest) {
-  return NextResponse.redirect(new URL("/mail", req.nextUrl.origin));
+  return NextResponse.redirect(new URL("/mail", publicOrigin(req)));
 }

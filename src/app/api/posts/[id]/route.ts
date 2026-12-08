@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getViewerStaffId } from "@/lib/server/viewer";
+import { SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
  * 게시글 수정 (작성자 본인만)
@@ -9,7 +10,7 @@ import { getViewerStaffId } from "@/lib/server/viewer";
  * - 삭제는 DB 권한(posts_delete: 작성자 본인)으로 브라우저에서 바로 처리
  */
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const url = SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
