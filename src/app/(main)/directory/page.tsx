@@ -29,7 +29,34 @@ export default function DirectoryPage() {
     return map;
   }, [officialSchedules]);
 
-  const { presence } = useApp();
+  const { presence, rooms, messages } = useApp();
+
+  /**
+   * 자주 대화한 사람 (최근 60일, AI 없이 계산 · 토큰 0)
+   *  1:1 대화는 주고받은 메시지 1개당 3점, 단체방은 그 사람이 쓴 메시지 1개당 1점 → 상위 6명
+   *  내가 들어가 있는 방의 공개 메시지만 셈 (귓속말·시스템 메시지 제외)
+   */
+  const frequent = useMemo(() => {
+    if (!currentUserId) return [];
+    // 기준 시각 = 가장 최근 메시지 (렌더 중 Date.now()를 쓰지 않기 위해)
+    const latest = messages.reduce((t, m) => (m.createdAt > t ? m.createdAt : t), "");
+    const since = latest ? new Date(new Date(latest).getTime() - 60 * 24 * 60 * 60 * 1000).toISOString() : "";
+    const myRooms = new Map(rooms.filter((r) => r.memberIds.includes(currentUserId) && r.type !== "open").map((r) => [r.id, r]));
+    const score = new Map<string, number>();
+    for (const m of messages) {
+      const r = myRooms.get(m.roomId);
+      if (!r || m.system || m.isPrivate || m.deletedAt || m.createdAt < since) continue;
+      if (r.type === "dm") {
+        const other = r.memberIds.find((id) => id !== currentUserId);
+        if (other) score.set(other, (score.get(other) ?? 0) + 3);
+      } else if (m.senderId !== currentUserId) score.set(m.senderId, (score.get(m.senderId) ?? 0) + 1);
+    }
+    return [...score.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([id]) => staff.find((s) => s.id === id))
+      .filter((s): s is (typeof staff)[number] => !!s);
+  }, [rooms, messages, currentUserId]);
   // 정렬: 나 → 오늘 휴가·출장 중(연락 전에 먼저 알아야 하니까) → 온라인 → 회의중·방해금지 → 자리비움 → 오프라인
   const rank = { online: 0, meeting: 1, dnd: 1, away: 2, offline: 3 } as const;
   const order = (id: string) => {
@@ -62,6 +89,34 @@ export default function DirectoryPage() {
             </button>
           ))}
         </div>
+
+        {!q && !dept && frequent.length > 0 && (
+          <section className="mt-5">
+            <h2 className="mb-2 text-sm font-semibold text-slate-700">
+              자주 대화한 사람 <span className="font-normal text-slate-400">최근 60일 대화 기준</span>
+            </h2>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {frequent.map((s) => {
+                const away = awayMap.get(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    onClick={async () => router.push(`/chats/${await startDm(s.id)}`)}
+                    className="flex w-[92px] shrink-0 flex-col items-center gap-1 rounded-2xl border border-slate-200 px-2 py-3 hover:border-brand-300 hover:bg-brand-50/40"
+                    title={`${s.name}님과 대화하기`}
+                  >
+                    <div className="relative">
+                      <Avatar staff={s} size={44} />
+                      <PresenceDot staffId={s.id} />
+                    </div>
+                    <span className="mt-0.5 text-[13px] font-semibold">{s.name}</span>
+                    <span className="max-w-full truncate text-[11px] text-slate-500">{away ? (away.type === "휴가" ? (away.leaveKind ?? "휴가") : away.type) : s.position}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {list.map((s) => {
