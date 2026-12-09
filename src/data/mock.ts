@@ -21,6 +21,7 @@ export const departments: Department[] = [
   { id: "d5", name: "미래교육혁신사업단" },
   { id: "d6", name: "지역혁신클러스터사업단" },
   { id: "d7", name: "컴퓨터공학과" },
+  { id: "d8", name: "디자인학과" },
 ];
 
 const palette = ["#4f46e5", "#0891b2", "#059669", "#d97706", "#db2777", "#7c3aed", "#2563eb", "#dc2626", "#0d9488", "#9333ea"];
@@ -48,6 +49,11 @@ const rawStaff: [string, string, string, string][] = [
   ["송재원", "d7", "조교", "1703"],
   ["문하린", "d3", "주무관", "1303"],
   ["오지훈", "d1", "주무관", "1104"], // 이유경의 전임자 (지역혁신클러스터사업단 → 기획처 이동)
+  // 디자인학과 (기존 교직원 id·번호가 바뀌지 않도록 반드시 맨 뒤에 추가)
+  ["김나무", "d8", "교수", "1801"],
+  ["이석훈", "d8", "교수", "1802"],
+  ["남가영", "d8", "조교수", "1803"],
+  ["서지수", "d8", "조교", "1804"],
 ];
 
 export const staff: Staff[] = rawStaff.map(([name, departmentId, position, extension], i) => ({

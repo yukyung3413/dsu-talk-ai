@@ -50,7 +50,7 @@ const dot = (d: Date) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.ge
 const short = (d: Date) => `${pad(d.getMonth() + 1)}.${pad(d.getDate())}(${WD[d.getDay()]})`;
 
 const deptName = (id: string) => departments.find((d) => d.id === id)?.name ?? "";
-const HEADS: Record<string, string> = { d1: "정태호 (기획처장)", d2: "윤미경 (교무처장)", d3: "한상우 (학생처장)", d4: "서동진 (총무처장)", d5: "최영란 (사업단장)", d6: "박성호 (사업단장)", d7: "김도현 (학과장)" };
+const HEADS: Record<string, string> = { d1: "정태호 (기획처장)", d2: "윤미경 (교무처장)", d3: "한상우 (학생처장)", d4: "서동진 (총무처장)", d5: "최영란 (사업단장)", d6: "박성호 (사업단장)", d7: "김도현 (학과장)", d8: "박은정 (학과장)" };
 
 /** 부서별 출장 내용 (사업단은 학생 실습 인솔, 그 밖의 부서는 성과공유회 참석) */
 function tripOf(p: Staff, companion?: Staff) {
