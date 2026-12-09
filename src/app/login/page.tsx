@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, ChevronDown, Eye, EyeOff, Lock, LogIn, Search, Sparkles, UserRound } from "lucide-react";
+import { Bot, ChevronDown, Eye, EyeOff, Info, Lock, LogIn, Search, Sparkles, UserRound } from "lucide-react";
 import { DEMO_PASSWORD, staff } from "@/data/mock";
 import { deptName } from "@/lib/directory";
 import { useApp } from "@/lib/store";
@@ -22,6 +22,9 @@ import { Avatar } from "@/components/ui";
  */
 
 // 시연 시나리오별 추천 계정
+/** 시연용 교직원번호 범위 (예: 90001~90025) */
+const DEMO_RANGE = `${staff[0].employeeNo}~${staff.at(-1)!.employeeNo}`;
+
 const FEATURED = [
   { name: "이유경", hint: "시연 주인공 · 귓속말·메일 검색" },
   { name: "김민준", hint: "다른 사람 시점 · 귓속말 안 보임 확인" },
@@ -49,6 +52,13 @@ export default function LoginPage() {
   if (!hydrated) return null;
 
   const signIn = async (no: string, pw: string) => {
+    // 시연용 가상 계정이 아니면(실제 사번 등) 서버로 아예 보내지 않고, 입력한 비밀번호도 바로 지움
+    if (!staff.some((s) => s.employeeNo === no.trim())) {
+      setPassword("");
+      setDemoOpen(true);
+      setError(`시연용 계정이 아니에요. 실제 사번·비밀번호는 쓸 수 없어요. 아래 시연용 계정(${DEMO_RANGE})으로 로그인해 주세요.`);
+      return;
+    }
     if (isSupabaseEnabled) {
       setLoading(true);
       setError("");
@@ -142,7 +152,15 @@ export default function LoginPage() {
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight">로그인</h2>
-          <p className="mt-1.5 text-sm text-slate-500">교직원번호와 비밀번호를 입력하세요.</p>
+          <p className="mt-1.5 text-sm text-slate-500">시연용 교직원번호와 비밀번호를 입력하세요.</p>
+
+          {/* 실제 사번으로 로그인을 시도하는 분들을 위한 안내 */}
+          <div className="mt-4 flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900">
+            <Info size={16} className="mt-0.5 shrink-0 text-amber-600" />
+            <p>
+              지금은 <b>시연용 가상 계정</b>({DEMO_RANGE}, 비밀번호 {DEMO_PASSWORD})으로만 로그인할 수 있어요. 학교 포털과 연결되어 있지 않으니 <b>실제 사번·비밀번호는 입력하지 마세요.</b>
+            </p>
+          </div>
 
           <form
             className="mt-7 space-y-3"
