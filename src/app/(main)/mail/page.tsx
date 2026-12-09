@@ -7,10 +7,11 @@ import { useApp } from "@/lib/store";
 import { fromSummary, getMailbox, isGmailMode, mailFromEmail, mailFromName, mailToNames, setGmailMode, upsertGmail } from "@/lib/integrations/mail";
 import { loadGmailBody, mailFetch, startGmailConnect } from "@/lib/integrations/mailApi";
 import { getStaff } from "@/lib/directory";
-import { cn, formatBytes } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { AiSource, Mail, MailSummary } from "@/types";
 import { Avatar, Badge } from "@/components/ui";
 import { AiPanel } from "@/components/AiPanel";
+import { MailAttachments } from "@/components/MailResults";
 import { askConfirm, showNotice } from "@/components/ConfirmHost";
 
 type Folder = "inbox" | "sent" | "attach";
@@ -301,17 +302,7 @@ function MailInner() {
           ) : (
             <p className="text-[14.5px] leading-[1.85] whitespace-pre-wrap text-slate-800">{open.body}</p>
           )}
-          {!!open.attachments?.length && open.bodyLoaded !== false && (
-            <ul className="mt-5 space-y-1.5">
-              {open.attachments.map((a) => (
-                <li key={a.name} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
-                  <Paperclip size={13} className="text-slate-400" />
-                  <span className="flex-1 truncate">{a.name}</span>
-                  <span className="text-xs text-slate-400">{formatBytes(a.size)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <MailAttachments mail={open} tone="boxed" />
           <div className="mt-6 flex gap-2">
             <button onClick={() => showNotice({ title: "답장은 지원하지 않아요", body: "메일은 읽기 전용으로 연동돼요. 답장은 사용하시는 메일 프로그램에서 보내 주세요." })} className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-500">
               <Reply size={13} /> 답장 (읽기 전용)

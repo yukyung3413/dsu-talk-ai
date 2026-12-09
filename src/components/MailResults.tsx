@@ -1,13 +1,47 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Paperclip } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ExternalLink, Paperclip } from "lucide-react";
 import { getStaff } from "@/lib/directory";
 import { getMail, mailFromEmail, mailFromName, mailToNames } from "@/lib/integrations/mail";
 import { loadGmailBody } from "@/lib/integrations/mailApi";
-import { formatBytes } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { Mail } from "@/types";
 import { Avatar, Modal } from "./ui";
+
+/**
+ * 메일 첨부 목록 — 앱에서는 첨부를 열지 않음 (메일은 읽기 전용 연동)
+ *  - Gmail 메일: 원래 Gmail 화면에서 열도록 링크
+ *  - 시연용 가상 메일: 이름만 있는 가상 첨부라고 표시
+ */
+export function MailAttachments({ mail, tone = "plain" }: { mail: Mail; tone?: "plain" | "boxed" }) {
+  if (!mail.attachments?.length || mail.bodyLoaded === false) return null;
+  const gmail = mail.source === "gmail";
+  const gmailUrl = gmail ? `https://mail.google.com/mail/u/0/#all/${mail.id.replace(/^g_/, "")}` : "";
+  return (
+    <div className="mt-4">
+      <ul className="space-y-1.5">
+        {mail.attachments.map((a) => (
+          <li key={a.name} className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-[13px]", tone === "boxed" ? "border border-slate-200" : "bg-slate-50")}>
+            <Paperclip size={13} className="shrink-0 text-slate-400" />
+            <span className="flex-1 truncate">{a.name}</span>
+            <span className="shrink-0 text-xs text-slate-400">{formatBytes(a.size)}</span>
+            {gmail ? (
+              <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-brand-600 hover:underline">
+                Gmail에서 열기 <ExternalLink size={11} />
+              </a>
+            ) : (
+              <span className="shrink-0 rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] text-slate-500">시연용 가상 첨부</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[11px] text-slate-400">
+        {gmail ? "첨부 원본은 Gmail에서 열어요 (연결한 Gmail 계정으로 로그인돼 있어야 해요)." : "첨부는 이름만 있는 가상 파일이에요. 서비스화 시 그룹웨어에서 원본을 열도록 연결됩니다."}
+      </p>
+    </div>
+  );
+}
 
 /** AI 비서 메일 검색 결과 카드 + 상세 보기 */
 export function MailResults({ mailIds, userId }: { mailIds: string[]; userId: string }) {
@@ -76,17 +110,7 @@ function MailDetail({ mail, error }: { mail: Mail; error: string }) {
       </div>
       <p className="mt-4 text-[14px] leading-relaxed whitespace-pre-wrap text-slate-700">{gmail && !mail.bodyLoaded && !error ? "원문을 불러오는 중…" : mail.body}</p>
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
-      {!!mail.attachments?.length && mail.bodyLoaded !== false && (
-        <ul className="mt-4 space-y-1.5">
-          {mail.attachments.map((a) => (
-            <li key={a.name} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[13px]">
-              <Paperclip size={13} className="text-slate-400" />
-              <span className="flex-1 truncate">{a.name}</span>
-              <span className="text-xs text-slate-400">{formatBytes(a.size)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <MailAttachments mail={mail} />
       <p className="mt-5 text-[11px] text-slate-400">{gmail ? "※ 연결된 Gmail 원문 (메일 MCP 서버 · 읽기 전용)" : "※ 가상 메일입니다. 서비스화 시 그룹웨어 메일 원문으로 연결됩니다."}</p>
     </div>
   );
