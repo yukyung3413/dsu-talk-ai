@@ -15,12 +15,10 @@
 
 import { rawLeaves, rawTrips, type RawLeaveRecord, type RawTripRequest } from "@/data/haksa-mock";
 import { staff } from "@/data/mock";
-import { ymd } from "@/lib/utils";
 import { addWorkdays } from "@/lib/holidays";
 import type { Schedule } from "@/types";
 
 const byName = (name: string) => staff.find((s) => s.name === name)?.id;
-const offsetDate = (base: Date, days: number) => ymd(new Date(base.getFullYear(), base.getMonth(), base.getDate() + days));
 
 async function fetchRawLeaves(): Promise<RawLeaveRecord[]> {
   // TODO(서비스화): return fetch("/api/haksa/leaves").then(r => r.json())
@@ -62,8 +60,9 @@ export function mapTrip(r: RawTripRequest, base: Date): Schedule | null {
     staffId,
     type: r.구분,
     title: r.출장목적,
-    start: offsetDate(base, r.출장시작일),
-    end: offsetDate(base, r.출장종료일),
+    // 출장도 근무일 기준 → 주말·성탄절 등에 출장이 잡히지 않음
+    start: addWorkdays(base, r.출장시작일),
+    end: addWorkdays(base, r.출장종료일),
     source: "출장신청",
     status: r.결재상태 === "결재완료" ? "승인" : "결재중",
     location: r.장소,
