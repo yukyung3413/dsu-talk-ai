@@ -112,7 +112,7 @@ function ruleSummary(pub: Message[]): Omit<RoomSummary, "messageCount" | "newMes
   };
 }
 
-const SUMMARY_MAX = 18; // 실측: 18개 ≈ 2,950토큰
+const SUMMARY_MAX = 14; // 실측(12/10, 단체방 최근 대화): 14개 ≈ 2,890~2,920토큰 · 15개는 3,000 근처
 
 interface SummaryDelta {
   key_info: { type: KeyInfo["type"]; label: string; value: string; quote: string; refs: number[]; status: KeyInfo["status"]; changed_from?: string }[];

@@ -24,11 +24,11 @@ export interface SummaryDelta {
 // 토큰 절약: 규칙은 꼭 필요한 것만, 항목 수 상한, 문장은 짧게 (대표 기능 1회 3,000토큰 이내 목표)
 const SYSTEM = `단체방 대화를 요약한다. 규칙:
 1. 메시지에 없는 내용은 만들지 않는다.
-2. key_info는 일정·장소·마감·금액 중심 최대 5개. quote는 근거 메시지에 글자 그대로 있는 짧은 구절(15자 이내).
-3. 값이 바뀌었으면 value=최신 값, changed_from=이전 값(이전 요약 포함).
+2. key_info는 일정·장소·마감·금액 중심 최대 5개. label 10자·value 20자 이내("12/22 13시 본관 앞"처럼 핵심만). quote는 근거 메시지에 글자 그대로 있는 짧은 구절(15자 이내).
+3. 값이 바뀌었을 때만 value=최신 값, changed_from=이전 값만 짧게(이전 요약 포함). 처음 정해진 값엔 changed_from 없음.
 4. 결정 표현("확정", "~로 하죠" 등)이 있을 때만 status="확정", 아니면 "논의중".
 5. refs=근거 메시지 번호.
-6. decisions·todos 각 최대 3개, discussions 최대 2개. 모두 15자 안팎 명사형.
+6. decisions·todos 각 최대 3개, discussions 최대 2개. 모두 15자 이내 명사형. key_info에 있는 내용은 decisions에 반복하지 않는다.
 7. 이전 요약이 있으면 변화만 돌려주고, 결론 난 이전 논의는 resolved_discussions에 번호(P1→1).`;
 
 const num = { type: "integer" };
