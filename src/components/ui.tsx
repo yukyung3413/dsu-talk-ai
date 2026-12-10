@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import type { Staff } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -40,8 +41,9 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // body에 바로 그려서, 말풍선·옆 패널 안에서 열어도 화면 전체를 덮는 창으로 보이게 함
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={onClose}>
       <div className={cn("animate-fade-up flex max-h-[88vh] w-full flex-col rounded-2xl bg-white shadow-xl", wide ? "max-w-xl" : "max-w-md")} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
@@ -53,7 +55,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
         <div className="scroll-thin flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

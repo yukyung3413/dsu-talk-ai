@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { AlertCircle, Ban, FileText, Lock, Mail, Trash2 } from "lucide-react";
 import { getMail } from "@/lib/integrations/mail";
 import { getStaff } from "@/lib/directory";
@@ -9,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { cn, formatBytes, formatTime } from "@/lib/utils";
 import type { Message, Room } from "@/types";
 import { Avatar, Modal } from "./ui";
+import { useMailViewer } from "./MailResults";
 import { askConfirm } from "@/components/ConfirmHost";
 
 /** 본문 속 @이름을 강조 표시 */
@@ -175,6 +175,7 @@ function DeleteMenu({ message, mine }: { message: Message; mine: boolean }) {
 /** 채팅방에 공유된 메일 카드 — 원문은 받은 사람 본인 메일함에 있을 때만 열림 */
 function MailCardView({ card, me, mine }: { card: NonNullable<Message["mailCard"]>; me: string; mine: boolean }) {
   const own = !!getMail(me, card.mailId);
+  const viewer = useMailViewer(me); // 메일함으로 이동하지 않고 채팅방 위에 창으로 열기
   return (
     <div className={cn("mb-1.5 w-72 max-w-full rounded-xl border px-3 py-2.5 text-left", mine ? "border-white/25 bg-white/10" : "border-slate-200 bg-slate-50")}>
       <div className={cn("mb-1 flex items-center gap-1.5 text-[11px]", mine ? "text-white/80" : "text-slate-500")}>
@@ -183,12 +184,13 @@ function MailCardView({ card, me, mine }: { card: NonNullable<Message["mailCard"
       <div className="text-[13px] leading-snug font-semibold">{card.subject}</div>
       <div className={cn("mt-1 text-xs leading-relaxed", mine ? "text-white/85" : "text-slate-600")}>{card.summary}</div>
       {own ? (
-        <Link href={`/mail?open=${card.mailId}`} className={cn("mt-2 inline-block text-xs font-medium underline", mine ? "text-white" : "text-brand-600")}>
+        <button onClick={() => viewer.show(card.mailId)} className={cn("mt-2 inline-block text-xs font-medium underline", mine ? "text-white" : "text-brand-600")}>
           원문 열기
-        </Link>
+        </button>
       ) : (
         <div className={cn("mt-2 text-[11px]", mine ? "text-white/70" : "text-slate-400")}>원문은 메일을 받은 사람만 열 수 있어요</div>
       )}
+      {viewer.modal}
     </div>
   );
 }

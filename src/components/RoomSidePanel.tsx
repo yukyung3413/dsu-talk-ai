@@ -11,6 +11,7 @@ import { cn, formatListTime } from "@/lib/utils";
 import type { AiSource, KeyInfo, Mail, Message, Room, SummaryItem } from "@/types";
 import { Avatar, Badge, Button } from "./ui";
 import { AiPanel } from "./AiPanel";
+import { useMailViewer } from "./MailResults";
 import { AiEngineBadge } from "./AiEngineBadge";
 import { InviteDialog } from "./InviteDialog";
 import { PresenceText } from "./presence";
@@ -251,8 +252,11 @@ function SummaryTab({ room, messages, onJump }: { room: Room; messages: Message[
 
 function RoomAiTab({ room, onJump }: { room: Room; onJump: (ids: string[]) => void }) {
   const router = useRouter();
-  const { sendMessage } = useApp();
+  const { sendMessage, messages, currentUserId } = useApp();
+  // 이 방에 이미 공유된 메일 → 버튼을 "공유됨"으로 (같은 메일 중복 공유 방지)
+  const sharedIds = new Set(messages.filter((m) => m.roomId === room.id && m.mailCard).map((m) => m.mailCard!.mailId));
   const share = async (m: Mail) => {
+    if (sharedIds.has(m.id)) return;
     await sendMessage({
       roomId: room.id,
       content: "",
@@ -261,12 +265,26 @@ function RoomAiTab({ room, onJump }: { room: Room; onJump: (ids: string[]) => vo
       mailCard: { mailId: m.id, subject: m.subject, fromName: mailFromName(m), date: m.date, summary: mailOneLiner(m) },
     });
   };
+  // 메일은 메일함으로 이동하지 않고 이 방 위에 창으로 열기 → 닫으면 보던 대화 그대로
+  const viewer = useMailViewer(currentUserId!, { onShare: share, isShared: (id) => sharedIds.has(id) });
   const openSource = (s: AiSource) => {
     if (s.messageId && s.roomId === room.id) onJump([s.messageId]);
-    else if (s.mailId) router.push(`/mail?open=${s.mailId}`);
+    else if (s.mailId) viewer.show(s.mailId);
     else if (s.messageId && s.roomId) router.push(`/chats/${s.roomId}`);
   };
-  return <AiPanel mode="room" suggestions={["연차보고서 작성 일정 메일 찾아줘", "사업비 이월 마감 언제야?", "다음 주 출장이나 휴가 가는 사람 누구야?"]} onShareMail={share} onOpenSource={openSource} />;
+  return (
+    <>
+      <AiPanel
+        mode="room"
+        suggestions={["연차보고서 작성 일정 메일 찾아줘", "사업비 이월 마감 언제야?", "다음 주 출장이나 휴가 가는 사람 누구야?"]}
+        onOpenMail={(id) => viewer.show(id)}
+        onShareMail={share}
+        sharedMailIds={sharedIds}
+        onOpenSource={openSource}
+      />
+      {viewer.modal}
+    </>
+  );
 }
 
 // ─────────────────────────────────────────────

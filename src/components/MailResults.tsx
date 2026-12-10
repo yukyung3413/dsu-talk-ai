@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ExternalLink, Paperclip } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, ExternalLink, Paperclip, Share2 } from "lucide-react";
 import { getStaff } from "@/lib/directory";
 import { getMail, mailFromEmail, mailFromName, mailToNames } from "@/lib/integrations/mail";
 import { loadGmailBody } from "@/lib/integrations/mailApi";
@@ -44,22 +44,62 @@ export function MailAttachments({ mail, tone = "plain" }: { mail: Mail; tone?: "
 }
 
 /** AI 비서 메일 검색 결과 카드 + 상세 보기 */
-export function MailResults({ mailIds, userId }: { mailIds: string[]; userId: string }) {
+/**
+ * 메일 보기 창 — 어느 화면에서든 그 자리에서 메일을 열어 봄 (채팅방을 벗어나지 않음)
+ *  - show(메일 또는 id): 본인 메일함에 있는 메일만 열림 (공유받은 메일이라도 원문은 받은 사람만)
+ *  - onShare를 주면 창 안에 [채팅방에 공유] 버튼, isShared로 이미 공유한 메일은 "공유됨"
+ */
+export function useMailViewer(userId: string, opts: { onShare?: (m: Mail) => void; isShared?: (mailId: string) => boolean } = {}) {
   const [open, setOpen] = useState<Mail | null>(null);
   const [error, setError] = useState("");
-  // 상세 조회도 본인 메일함 기준으로 다시 확인
-  const list = mailIds.map((id) => getMail(userId, id)).filter((m): m is Mail => !!m);
-  if (!list.length) return null;
 
-  const show = async (m: Mail) => {
+  const show = async (target: Mail | string) => {
+    const m = typeof target === "string" ? getMail(userId, target) : target;
+    if (!m) return false;
     setError("");
     setOpen(m);
     try {
-      setOpen(await loadGmailBody(userId, m));
+      const full = await loadGmailBody(userId, m);
+      setOpen((cur) => (cur?.id === m.id ? full : cur));
     } catch (e) {
       setError(e instanceof Error ? e.message : "메일을 열 수 없어요.");
     }
+    return true;
   };
+
+  const shared = !!open && !!opts.isShared?.(open.id);
+  const modal = (
+    <Modal open={!!open} onClose={() => setOpen(null)} title="메일 보기">
+      {open && (
+        <>
+          <MailDetail mail={open} error={error} />
+          {opts.onShare && (
+            <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+              <button
+                disabled={shared}
+                onClick={() => opts.onShare!(open)}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium",
+                  shared ? "bg-slate-100 text-slate-400" : "bg-brand-600 text-white hover:bg-brand-700",
+                )}
+              >
+                {shared ? <Check size={14} /> : <Share2 size={14} />}
+                {shared ? "이 방에 공유됨" : "채팅방에 공유"}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+  return { show, modal };
+}
+
+export function MailResults({ mailIds, userId }: { mailIds: string[]; userId: string }) {
+  const viewer = useMailViewer(userId);
+  // 상세 조회도 본인 메일함 기준으로 다시 확인
+  const list = mailIds.map((id) => getMail(userId, id)).filter((m): m is Mail => !!m);
+  if (!list.length) return null;
 
   return (
     <>
@@ -69,7 +109,7 @@ export function MailResults({ mailIds, userId }: { mailIds: string[]; userId: st
           const to = mailToNames(m);
           return (
             <li key={m.id}>
-              <button onClick={() => show(m)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50">
+              <button onClick={() => viewer.show(m)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50">
                 {sent ? <ArrowUpRight size={14} className="shrink-0 text-emerald-500" /> : <ArrowDownLeft size={14} className="shrink-0 text-brand-500" />}
                 <span className="w-16 shrink-0 truncate text-[13px] text-slate-600">
                   {sent ? `→ ${to[0] ?? ""}` : mailFromName(m)}
@@ -83,10 +123,7 @@ export function MailResults({ mailIds, userId }: { mailIds: string[]; userId: st
           );
         })}
       </ul>
-
-      <Modal open={!!open} onClose={() => setOpen(null)} title="메일 보기">
-        {open && <MailDetail mail={open} error={error} />}
-      </Modal>
+      {viewer.modal}
     </>
   );
 }

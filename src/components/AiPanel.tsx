@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Bot, CalendarDays, FileText, Mail as MailIcon, MessageSquare, Paperclip, SendHorizontal, Share2, Sparkles } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bot, Check, CalendarDays, FileText, Mail as MailIcon, MessageSquare, Paperclip, SendHorizontal, Share2, Sparkles } from "lucide-react";
 import { askAboutMail, askAssistant, mailOneLiner } from "@/lib/ai";
 import { useApp, mergeSchedules } from "@/lib/store";
 import { getMail, mailFromName, mailToNames } from "@/lib/integrations/mail";
@@ -24,6 +24,7 @@ export function AiPanel({
   onOpenMail,
   onResults,
   onShareMail,
+  sharedMailIds,
   onOpenSource,
 }: {
   mode: "mail" | "room" | "handover";
@@ -32,6 +33,7 @@ export function AiPanel({
   onOpenMail?: (id: string) => void;
   onResults?: (mailIds: string[]) => void;
   onShareMail?: (mail: Mail) => void;
+  sharedMailIds?: Set<string>;
   onOpenSource?: (s: AiSource) => void;
 }) {
   const { currentUserId, rooms, messages, officialSchedules, schedules, handoverNotes, logAiUsage } = useApp();
@@ -117,11 +119,16 @@ export function AiPanel({
                           <div className="text-[12.5px] leading-snug font-semibold text-slate-800">{m.subject}</div>
                           <div className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">{mailOneLiner(m)}</div>
                         </button>
-                        {onShareMail && (
-                          <button onClick={() => onShareMail(m)} className="mt-1.5 flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-                            <Share2 size={11} /> 채팅방에 공유
-                          </button>
-                        )}
+                        {onShareMail &&
+                          (sharedMailIds?.has(id) ? (
+                            <span className="mt-1.5 flex w-fit items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
+                              <Check size={11} /> 이 방에 공유됨
+                            </span>
+                          ) : (
+                            <button onClick={() => onShareMail(m)} className="mt-1.5 flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+                              <Share2 size={11} /> 채팅방에 공유
+                            </button>
+                          ))}
                       </li>
                     );
                   })}
