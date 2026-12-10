@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.local.example
+
+# 소개 영상 (용량이 커서 GitHub에 올리지 않음)
+demo-video/*.mp4
