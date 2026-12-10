@@ -5,7 +5,7 @@
  *
  * 로그인한 사람이 [시연용 가상 신청서] 를 내려받으면 본인 이름·부서·결재선이 들어간 파일이 나오도록
  * public/demo/trip/<교직원번호>.pdf / .png 를 만듭니다.
- * 출장 날짜는 "실행한 날 기준 다음 주 수·목"으로 잡히므로, 시연 전날이나 당일에 한 번 다시 실행하세요.
+ * 출장 날짜는 창원 실습 메일·채팅과 같은 2026-12-22(화)~23(수)로 고정. 작성일·결재일만 실행한 날 기준이라 시연 전에 한 번 다시 실행하세요.
  *
  * 만드는 방법: HTML 서식을 그린 뒤 이 PC의 Chrome(또는 Edge)을 화면 없이 실행해 PDF·이미지로 저장
  * 모든 인물·부서·장소·금액은 가상입니다 (대회 서약 준수).
@@ -36,13 +36,12 @@ mkdirSync(OUT, { recursive: true });
 const TMP = join(tmpdir(), "dsu-trip-demo");
 mkdirSync(TMP, { recursive: true });
 
-// ── 날짜: 실행한 날 기준 다음 주 수요일~목요일 ──
+// ── 날짜: 출장은 12/22(화)~23(수) 고정 (창원 실습 안내 메일·사업단 채팅과 같은 날짜) ──
 const WD = "일월화수목금토";
 const pad = (n: number) => String(n).padStart(2, "0");
 const now = new Date();
-const thisMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-const d1 = new Date(thisMon.getFullYear(), thisMon.getMonth(), thisMon.getDate() + 9); // 다음 주 수
-const d2 = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1); // 다음 주 목
+const d1 = new Date(2026, 11, 22); // 화
+const d2 = new Date(2026, 11, 23); // 수
 const written = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
 const approved = now;
 const long = (d: Date) => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일(${WD[d.getDay()]})`;
