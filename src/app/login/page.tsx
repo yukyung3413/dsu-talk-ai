@@ -134,7 +134,7 @@ export default function LoginPage() {
         <div className="relative">
           <div className="flex items-center gap-2.5">
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-white/20">팀 말모이</span>
-            <span className="text-[13px] text-brand-100/80">흩어진 말을 모아 일을 잇습니다</span>
+            <span className="text-[13px] text-brand-100/80">말을 모으고, 사람을 잇다</span>
           </div>
           <p className="mt-2 text-xs text-brand-100/50">DSU AI 챌린지 2026 · C트랙 출품작</p>
         </div>
@@ -148,7 +148,7 @@ export default function LoginPage() {
               <span className="text-xl font-bold tracking-tight text-brand-900">DSU Talk AI</span>
               <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">팀 말모이</span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">흩어진 말을 모아 일을 잇습니다</p>
+            <p className="mt-1 text-xs text-slate-500">말을 모으고, 사람을 잇다</p>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight">로그인</h2>
